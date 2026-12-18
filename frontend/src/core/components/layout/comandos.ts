@@ -14,10 +14,7 @@ import { SECCIONES } from "@/core/components/layout/Sidebar";
 import { ACENTOS, type Acento, type Tema } from "@/core/tema";
 
 export type GrupoComando =
-	| "Navegación"
-	| "Usuarios"
-	| "Acciones rápidas"
-	| "Apariencia";
+	"Navegación" | "Usuarios" | "Acciones rápidas" | "Apariencia";
 
 const ORDEN_GRUPOS: GrupoComando[] = [
 	"Navegación",

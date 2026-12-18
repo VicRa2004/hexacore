@@ -12,6 +12,7 @@ export function crearQueryClientDeTest(): QueryClient {
 }
 
 export function crearWrapperQuery(queryClient: QueryClient) {
+	// biome-ignore lint/correctness/noComponentHookFactories: fábrica de wrapper para render/renderHook de Testing Library
 	return function WrapperQuery({ children }: { children: ReactNode }) {
 		return (
 			<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>

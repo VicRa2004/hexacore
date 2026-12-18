@@ -2,10 +2,10 @@
 # Imagen de producción: el backend sirve la API y el frontend compilado (frontend/dist).
 
 # 1. Build: pnpm instala (necesita Node), genera Prisma y compila el frontend.
-FROM node:24-slim AS build
+FROM node:26-slim AS build
 WORKDIR /app
 
-RUN npm install -g pnpm@11.25.0
+RUN npm install -g pnpm@12.30.1
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY backend/package.json backend/
@@ -26,7 +26,7 @@ RUN pnpm --filter frontend build \
 
 # 2. Runtime: sólo Bun. Se conservan las devDependencies del backend porque el CLI
 # de Prisma (migrate deploy) es una de ellas.
-FROM oven/bun:1.4.3-slim
+FROM oven/bun:1.4.5-slim
 WORKDIR /app
 
 COPY --from=build /app/node_modules node_modules

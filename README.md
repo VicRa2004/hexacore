@@ -73,8 +73,9 @@ frontend/                    # Vite + React 19 + TypeScript + TanStack Suite + T
 
 ## Requisitos
 
-- pnpm v11+
-- Bun v1.4+
+- Node.js v26+ (LTS)
+- pnpm v12+
+- Bun v1.4.5+
 - PostgreSQL (local o Docker)
 
 ---
