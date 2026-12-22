@@ -1,5 +1,5 @@
 ---
-nombre: crear-modulo
+name: crear-modulo
 description: "Guía paso a paso para crear un módulo nuevo del backend (domain → application → infrastructure, cableado en su module.ts y checklist). Úsala al crear o ampliar un módulo en src/modules/ o src/core/, o al añadir una entidad, caso de uso, repositorio, controlador o router."
 ---
 
@@ -15,7 +15,7 @@ Crea `src/modules/producto/` con CRUD completo (entidad, error, repo + Prisma, D
 
 Después regenera el contrato (`pnpm gen:api`) y crea el frontend desde él (`scripts/gen-module-web.ts`): en `frontend/src/modules/productos/` `api/`, hooks de query y mutación, schema Zod del formulario, `ProductoForm` (con `useAppForm`), `ProductosTable` (con `Tabla` y paginación) y `ProductosPage` (alta/edición en `Dialog`, borrado con `ConfirmDialog`), más la ruta `routes/_authenticated/productos.tsx`. `--solo-backend` se salta el frontend; `pnpm gen:module:web producto` lo genera más tarde (tras cambiar campos: borrar la carpeta y volver a generar, o editar a mano).
 
-Personalizar: campos de la entidad/modelo, `pnpm db:migrate`, permisos en `prisma/seed.ts`, `pnpm gen:api` y el enlace en `MainLayout.tsx`. El formulario sale de las propiedades del cuerpo del POST (texto, número, booleano y enum; arrays y objetos quedan para hacerlos a mano) y la tabla de las de `ProductoDto`; al editar no se muestran ni se envían los campos que el DTO no devuelve, para no pisarlos. Plantillas en `backend/scripts/gen-module.ts` y `scripts/gen-module-web.ts`; `gen-module.spec.ts` genera las dos mitades en una copia temporal y comprueba que compilan. El resto de esta guía explica qué genera y cómo ampliarlo a mano.
+Personalizar: campos de la entidad/modelo, `pnpm db:migrate`, permisos en `prisma/seed.ts`, `pnpm gen:api` y el enlace en `SECCIONES` de `frontend/src/core/components/layout/Sidebar.tsx`. El formulario sale de las propiedades del cuerpo del POST (texto, número, booleano y enum; arrays y objetos quedan para hacerlos a mano) y la tabla de las de `ProductoDto`; al editar no se muestran ni se envían los campos que el DTO no devuelve, para no pisarlos. Plantillas en `backend/scripts/gen-module.ts` y `scripts/gen-module-web.ts`; `gen-module.spec.ts` genera las dos mitades en una copia temporal y comprueba que compilan. El resto de esta guía explica qué genera y cómo ampliarlo a mano.
 
 ## Estructura base
 
@@ -42,9 +42,9 @@ src/modules/<nombre>/
 
 ---
 
-## Nota:
+## ¿`core/` o `modules/`?
 
-Un modulo puede ir dentro de core si va ser usando por otros modulos o tiene mucha logica compartida.
+Un módulo va en `src/core/` solo si lo usan otros módulos o tiene mucha lógica compartida; si no, en `src/modules/`.
 
 ## Orden de creación: de adentro hacia afuera
 
@@ -61,19 +61,7 @@ Un modulo puede ir dentro de core si va ser usando por otros modulos o tiene muc
 - **Mappers** — transforman Entidad → DTO
 - **Use Cases** — método obligatorio `ejecutar`. Reciben las interfaces del dominio por constructor (sin decoradores)
 
-```typescript
-export class CrearUsuarioUseCase {
-  constructor(
-    private readonly usuarioRepository: UsuarioRepository,
-  ) {}
-
-  async ejecutar(dto: CrearUsuarioDto): Promise<UsuarioDto> {
-    const usuario = Usuario.crear(dto);
-    await this.usuarioRepository.crear(usuario);
-    return UsuarioMapper.toDto(usuario);
-  }
-}
-```
+Referencia: `src/core/usuario/application/useCases/CrearUsuarioUseCase.ts` (comprueba duplicados, y guarda y publica los eventos dentro del mismo `uow.ejecutar`).
 
 ### 3. Infrastructure
 
