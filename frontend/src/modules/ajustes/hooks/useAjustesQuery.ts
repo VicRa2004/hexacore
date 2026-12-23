@@ -48,13 +48,18 @@ function tipoMimeFavicon(url: string): string {
 	return "image/svg+xml";
 }
 
-/** Aplica título de pestaña, favicon y color de marca por defecto al documento. */
-export function useAplicarAjustesPublicos() {
+/**
+ * Aplica al documento el título de pestaña («Usuarios · Hexacore»), el favicon y el
+ * color de marca por defecto. `tituloPagina` = `staticData.titulo` de la ruta activa.
+ */
+export function useAplicarAjustesPublicos(tituloPagina?: string) {
 	const { ajustes } = useAjustesPublicos();
 
 	useEffect(() => {
-		document.title = ajustes.nombreApp;
-	}, [ajustes.nombreApp]);
+		document.title = tituloPagina
+			? `${tituloPagina} · ${ajustes.nombreApp}`
+			: ajustes.nombreApp;
+	}, [tituloPagina, ajustes.nombreApp]);
 
 	useEffect(() => {
 		aplicarColorMarcaDefecto(ajustes.colorMarca);
@@ -63,7 +68,7 @@ export function useAplicarAjustesPublicos() {
 	useEffect(() => {
 		const enlace = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
 		if (!enlace) return;
-		const destino = ajustes.faviconUrl ?? "/vite.svg";
+		const destino = ajustes.faviconUrl ?? "/favicon.svg";
 		enlace.href = destino;
 		enlace.type = tipoMimeFavicon(destino);
 	}, [ajustes.faviconUrl]);

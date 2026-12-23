@@ -2,6 +2,7 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Search, Trash2, UserPlus, UserX } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { usePermisos } from "@/core/auth/permisos";
+import { puedeGestionarCuenta } from "@/core/auth/rol";
 import { useAuthStore } from "@/core/auth/store";
 import type { Usuario } from "@/core/auth/types";
 import { Encabezado } from "@/core/components/layout/Encabezado";
@@ -40,14 +41,14 @@ type Abierto =
 
 export function UsuariosPage() {
 	const { puede } = usePermisos();
-	const miId = useAuthStore((s) => s.usuario?.id);
+	const yo = useAuthStore((s) => s.usuario);
 	const search = useSearch({ from: "/_authenticated/usuarios" });
 	const navigate = useNavigate({ from: "/usuarios" });
-	const [emailBusqueda, setEmailBusqueda] = useBusquedaDebounced(
-		search.email,
-		(email) =>
+	const [busqueda, setBusqueda] = useBusquedaDebounced(
+		search.busqueda,
+		(texto) =>
 			navigate({
-				search: (prev) => conFiltro(prev, { email }),
+				search: (prev) => conFiltro(prev, { busqueda: texto }),
 				replace: true,
 			}),
 	);
@@ -73,7 +74,7 @@ export function UsuariosPage() {
 	const { data, isLoading, error } = useUsuariosQuery({
 		pagina: search.pagina ?? 1,
 		limite: 10,
-		email: search.email,
+		busqueda: search.busqueda,
 		orden: search.orden,
 		direccion: search.orden ? search.direccion : undefined,
 	});
@@ -117,18 +118,6 @@ export function UsuariosPage() {
 				}
 			/>
 
-			<div className="relative w-full sm:w-80">
-				<Input
-					type="search"
-					aria-label="Buscar por email"
-					placeholder="Buscar por email…"
-					value={emailBusqueda}
-					onChange={(e) => setEmailBusqueda(e.target.value)}
-					className="pl-9"
-				/>
-				<Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-tinta-tenue" />
-			</div>
-
 			<UsuariosTable
 				pagina={data}
 				isLoading={isLoading}
@@ -152,7 +141,7 @@ export function UsuariosPage() {
 					})
 				}
 				seleccionable={puedeDesactivar || puedeEliminar}
-				puedeSeleccionar={(u) => u.id !== miId}
+				puedeSeleccionar={(u) => u.id !== yo?.id && puedeGestionarCuenta(yo, u)}
 				accionesEnBloque={(seleccionados, limpiar) => {
 					const activos = seleccionados.filter((u) => u.isActivo);
 					return (
@@ -193,6 +182,19 @@ export function UsuariosPage() {
 						</>
 					);
 				}}
+				barra={
+					<div className="relative flex-1 basis-48 sm:max-w-80">
+						<Input
+							type="search"
+							aria-label="Buscar por nombre o email"
+							placeholder="Buscar por nombre o email…"
+							value={busqueda}
+							onChange={(e) => setBusqueda(e.target.value)}
+							className="pl-9"
+						/>
+						<Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-tinta-tenue" />
+					</div>
+				}
 				onAccion={onAccion}
 			/>
 

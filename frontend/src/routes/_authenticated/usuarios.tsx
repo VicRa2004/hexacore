@@ -13,7 +13,7 @@ import { UsuariosPage } from "@/modules/usuarios/pages/UsuariosPage";
 export const Route = createFileRoute("/_authenticated/usuarios")({
 	beforeLoad: requierePermiso("usuarios:leer"),
 	validateSearch: tablaSearchSchema({
-		email: textoSearchSchema,
+		busqueda: textoSearchSchema,
 		orden: ordenSearchSchema(CAMPOS_ORDEN_USUARIOS),
 		direccion: direccionSearchSchema,
 		accion: z.enum(["crear"]).optional().catch(undefined),

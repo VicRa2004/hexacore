@@ -84,4 +84,20 @@ describe("Tabla", () => {
 		expect(screen.getByText("Luis")).toBeInTheDocument();
 		expect(screen.getByText("MOD")).toBeInTheDocument();
 	});
+
+	it("mantiene montada la barra (y su foco) al cargar o quedarse sin resultados", () => {
+		const barra = <input aria-label="Buscar" />;
+		const props = { columnas: COLUMNAS, clave: (f: FilaDemo) => f.id, barra };
+		const { rerender } = render(
+			<Tabla {...props} datos={[{ id: 1, nombre: "Ana", rol: "ADMIN" }]} />,
+		);
+		const buscador = screen.getByLabelText("Buscar");
+		buscador.focus();
+
+		rerender(<Tabla {...props} datos={undefined} isLoading />);
+		expect(screen.getByText("Cargando…")).toBeInTheDocument();
+		rerender(<Tabla {...props} datos={[]} />);
+		expect(screen.getByText("No hay resultados")).toBeInTheDocument();
+		expect(buscador).toHaveFocus();
+	});
 });

@@ -1,4 +1,8 @@
-import { createRootRouteWithContext, Outlet } from "@tanstack/react-router";
+import {
+	createRootRouteWithContext,
+	Outlet,
+	useMatches,
+} from "@tanstack/react-router";
 import { Toaster } from "sonner";
 import type { RouterContext } from "@/core/router";
 import { useTema } from "@/core/tema";
@@ -10,7 +14,11 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 
 function RootComponent() {
 	const { efectivo } = useTema();
-	useAplicarAjustesPublicos();
+	const titulo = useMatches({
+		select: (matches) =>
+			matches.flatMap((m) => m.staticData.titulo ?? []).at(-1),
+	});
+	useAplicarAjustesPublicos(titulo);
 	return (
 		<>
 			<Outlet />

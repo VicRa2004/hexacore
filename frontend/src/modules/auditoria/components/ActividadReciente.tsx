@@ -31,7 +31,7 @@ export function ActividadReciente() {
 				</div>
 				<Link
 					to="/auditoria"
-					className="inline-flex items-center gap-1 text-sm font-medium text-acento-tinta hover:underline"
+					className="inline-flex shrink-0 items-center gap-1 text-sm whitespace-nowrap font-medium text-acento-tinta hover:underline"
 				>
 					Ver todo
 					<ArrowRight className="size-3.5" />
@@ -58,7 +58,7 @@ export function ActividadReciente() {
 								<span className="text-tinta-tenue">
 									{r.usuarioId === null
 										? "por el sistema"
-										: `por el usuario #${r.usuarioId}`}
+										: `por ${r.usuarioNombre ?? `usuario #${r.usuarioId}`}`}
 								</span>
 								<time
 									dateTime={r.ocurridoEn}

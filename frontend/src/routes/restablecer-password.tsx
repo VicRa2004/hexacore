@@ -5,6 +5,7 @@ import { RestablecerPasswordPage } from "@/modules/auth/pages/RestablecerPasswor
 export const Route = createFileRoute("/restablecer-password")({
 	validateSearch: z.object({ token: z.string().catch("") }),
 	component: RestablecerPasswordRoute,
+	staticData: { titulo: "Restablecer contraseña" },
 });
 
 function RestablecerPasswordRoute() {

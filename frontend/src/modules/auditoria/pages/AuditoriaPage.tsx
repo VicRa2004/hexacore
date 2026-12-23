@@ -45,7 +45,9 @@ const COLUMNAS: Columna<RegistroAuditoria>[] = [
 			r.usuarioId === null ? (
 				<span className="text-tinta-tenue">Sistema</span>
 			) : (
-				`#${r.usuarioId}`
+				<span title={`Usuario #${r.usuarioId}`}>
+					{r.usuarioNombre ?? `#${r.usuarioId}`}
+				</span>
 			),
 	},
 	{
@@ -122,48 +124,49 @@ export function AuditoriaPage() {
 				}
 			/>
 
-			<AuditoriaFiltrosBar
-				evento={evento}
-				onEventoChange={setEvento}
-				usuarioId={search.usuarioId}
-				onUsuarioIdChange={(usuarioId) =>
-					navigate({
-						search: (prev) => conFiltro(prev, { usuarioId }),
-						replace: true,
-					})
-				}
-				desde={search.desde}
-				onDesdeChange={(desde) =>
-					navigate({
-						search: (prev) => conFiltro(prev, { desde }),
-						replace: true,
-					})
-				}
-				hasta={search.hasta}
-				onHastaChange={(hasta) =>
-					navigate({
-						search: (prev) => conFiltro(prev, { hasta }),
-						replace: true,
-					})
-				}
-				hayFiltrosActivos={hayFiltros}
-				onLimpiar={() => {
-					setEvento("");
-					navigate({
-						search: (prev) =>
-							conFiltro(prev, {
-								evento: undefined,
-								usuarioId: undefined,
-								desde: undefined,
-								hasta: undefined,
-							}),
-						replace: true,
-					});
-				}}
-			/>
-
 			<Tabla
 				tablaId="auditoria"
+				barra={
+					<AuditoriaFiltrosBar
+						evento={evento}
+						onEventoChange={setEvento}
+						usuarioId={search.usuarioId}
+						onUsuarioIdChange={(usuarioId) =>
+							navigate({
+								search: (prev) => conFiltro(prev, { usuarioId }),
+								replace: true,
+							})
+						}
+						desde={search.desde}
+						onDesdeChange={(desde) =>
+							navigate({
+								search: (prev) => conFiltro(prev, { desde }),
+								replace: true,
+							})
+						}
+						hasta={search.hasta}
+						onHastaChange={(hasta) =>
+							navigate({
+								search: (prev) => conFiltro(prev, { hasta }),
+								replace: true,
+							})
+						}
+						hayFiltrosActivos={hayFiltros}
+						onLimpiar={() => {
+							setEvento("");
+							navigate({
+								search: (prev) =>
+									conFiltro(prev, {
+										evento: undefined,
+										usuarioId: undefined,
+										desde: undefined,
+										hasta: undefined,
+									}),
+								replace: true,
+							});
+						}}
+					/>
+				}
 				etiqueta="Registro de auditoría"
 				columnas={COLUMNAS}
 				datos={data}

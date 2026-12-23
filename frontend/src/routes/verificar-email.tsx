@@ -5,6 +5,7 @@ import { VerificarEmailPage } from "@/modules/auth/pages/VerificarEmailPage";
 export const Route = createFileRoute("/verificar-email")({
 	validateSearch: z.object({ token: z.string().catch("") }),
 	component: VerificarEmailRoute,
+	staticData: { titulo: "Verificar email" },
 });
 
 function VerificarEmailRoute() {

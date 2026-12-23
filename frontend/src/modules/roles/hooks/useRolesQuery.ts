@@ -9,17 +9,19 @@ export const rolesKeys = {
 		[...rolesKeys.all, "asignacion", usuarioId] as const,
 };
 
-export function useRolesQuery() {
+export function useRolesQuery(opciones: { enabled?: boolean } = {}) {
 	return useQuery({
 		queryKey: rolesKeys.list(),
 		queryFn: rolesApi.obtenerRoles,
+		...opciones,
 	});
 }
 
-export function usePermisosQuery() {
+export function usePermisosQuery(opciones: { enabled?: boolean } = {}) {
 	return useQuery({
 		queryKey: rolesKeys.permisos(),
 		queryFn: rolesApi.obtenerPermisos,
+		...opciones,
 	});
 }
 

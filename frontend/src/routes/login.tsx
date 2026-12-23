@@ -4,6 +4,7 @@ import { LoginPage } from "@/modules/auth/pages/LoginPage";
 
 export const Route = createFileRoute("/login")({
 	component: LoginRouteComponent,
+	staticData: { titulo: "Iniciar sesión" },
 });
 
 function LoginRouteComponent() {

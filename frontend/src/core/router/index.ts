@@ -30,7 +30,7 @@ export interface RouterContext {
 
 declare module "@tanstack/react-router" {
 	interface StaticDataRouteOption {
-		/** Título de la página en las migas de pan de la barra superior. */
+		/** Título de la página en la pestaña del navegador y en las migas de pan. */
 		titulo?: string;
 	}
 }

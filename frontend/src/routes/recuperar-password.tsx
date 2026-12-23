@@ -3,4 +3,5 @@ import { RecuperarPasswordPage } from "@/modules/auth/pages/RecuperarPasswordPag
 
 export const Route = createFileRoute("/recuperar-password")({
 	component: RecuperarPasswordPage,
+	staticData: { titulo: "Recuperar contraseña" },
 });

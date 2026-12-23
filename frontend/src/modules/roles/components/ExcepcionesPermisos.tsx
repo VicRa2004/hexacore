@@ -3,6 +3,7 @@ import { Badge } from "@/core/components/ui/Badge";
 import { cn } from "@/core/utils/cn";
 import type { PermisoDto } from "../api/rolesApi";
 import { agruparPorRecurso } from "../utils/agruparPorRecurso";
+import { etiquetaRecurso } from "../utils/etiquetaRecurso";
 
 export type Decision = "heredado" | "conceder" | "denegar";
 
@@ -56,9 +57,9 @@ export function ExcepcionesPermisos({
 
 			<div className="divide-y divide-borde overflow-hidden rounded-lg border border-borde">
 				{agruparPorRecurso(permisos).map(([recurso, delRecurso]) => (
-					<section key={recurso} aria-label={recurso}>
+					<section key={recurso} aria-label={etiquetaRecurso(recurso)}>
 						<h4 className="bg-elevada/60 px-3 py-1.5 text-xs font-semibold capitalize text-tinta-suave">
-							{recurso}
+							{etiquetaRecurso(recurso)}
 						</h4>
 						<ul className="divide-y divide-borde">
 							{delRecurso.map((permiso) => {

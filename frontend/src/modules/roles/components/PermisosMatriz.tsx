@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { PermisoDto } from "../api/rolesApi";
+import { etiquetaRecurso } from "../utils/etiquetaRecurso";
 import { matrizPermisos } from "../utils/matrizPermisos";
 
 interface PermisosMatrizProps {
@@ -34,7 +35,7 @@ function CasillaGrupo({
 			aria-label={etiqueta}
 			checked={todos}
 			onChange={() => onCambiar(ids, !todos)}
-			className="size-4 cursor-pointer accent-acento"
+			className="size-4 cursor-pointer accent-acento disabled:cursor-not-allowed disabled:opacity-60"
 		/>
 	);
 }
@@ -66,15 +67,15 @@ export function PermisosMatriz({
 					const delRecurso = ids(celdas);
 					return (
 						<fieldset key={recurso} className="space-y-2.5 px-3 py-3">
-							<legend className="sr-only">{recurso}</legend>
+							<legend className="sr-only">{etiquetaRecurso(recurso)}</legend>
 							<div className="flex items-center gap-3 text-sm font-medium capitalize">
 								<CasillaGrupo
 									ids={delRecurso}
 									seleccionados={seleccionados}
 									onCambiar={onCambiar}
-									etiqueta={`Todo ${recurso}`}
+									etiqueta={`Todo ${etiquetaRecurso(recurso)}`}
 								/>
-								{recurso}
+								{etiquetaRecurso(recurso)}
 								<span className="ml-auto text-xs font-normal text-tinta-tenue tabular-nums">
 									{delRecurso.filter((id) => seleccionados.has(id)).length}/
 									{delRecurso.length}
@@ -94,7 +95,7 @@ export function PermisosMatriz({
 													onChange={(e) =>
 														onCambiar([permiso.id], e.target.checked)
 													}
-													className="size-3.5 cursor-pointer accent-acento"
+													className="size-3.5 cursor-pointer accent-acento disabled:cursor-not-allowed disabled:opacity-60"
 												/>
 												{permiso.accion}
 											</label>
@@ -155,9 +156,9 @@ export function PermisosMatriz({
 											ids={ids(celdas)}
 											seleccionados={seleccionados}
 											onCambiar={onCambiar}
-											etiqueta={`Todo ${recurso}`}
+											etiqueta={`Todo ${etiquetaRecurso(recurso)}`}
 										/>
-										{recurso}
+										{etiquetaRecurso(recurso)}
 									</span>
 								</th>
 								{celdas.map((permiso, i) => (
@@ -170,7 +171,7 @@ export function PermisosMatriz({
 												onChange={(e) =>
 													onCambiar([permiso.id], e.target.checked)
 												}
-												className="size-4 cursor-pointer accent-acento"
+												className="size-4 cursor-pointer accent-acento disabled:cursor-not-allowed disabled:opacity-60"
 											/>
 										) : (
 											<span className="text-tinta-tenue" aria-hidden>

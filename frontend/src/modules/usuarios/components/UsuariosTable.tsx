@@ -26,6 +26,7 @@ interface UsuariosTableProps {
 		seleccionados: Usuario[],
 		limpiar: () => void,
 	) => ReactNode;
+	barra?: ReactNode;
 	onAccion: (accion: AccionUsuario, usuario: Usuario) => void;
 }
 
@@ -39,6 +40,7 @@ export function UsuariosTable({
 	seleccionable,
 	puedeSeleccionar,
 	accionesEnBloque,
+	barra,
 	onAccion,
 }: UsuariosTableProps) {
 	const columnas = useMemo<Columna<Usuario>[]>(
@@ -48,7 +50,7 @@ export function UsuariosTable({
 				cabecera: "ID",
 				ordenable: true,
 				celda: (u) => `#${u.id}`,
-				className: "font-mono text-xs text-tinta-tenue",
+				className: "hidden font-mono text-xs text-tinta-tenue sm:table-cell",
 			},
 			{
 				id: "nombre",
@@ -112,6 +114,7 @@ export function UsuariosTable({
 			seleccionable={seleccionable}
 			puedeSeleccionar={puedeSeleccionar}
 			accionesEnBloque={accionesEnBloque}
+			barra={barra}
 			isLoading={isLoading}
 			error={error}
 			vacio={

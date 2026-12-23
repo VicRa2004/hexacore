@@ -27,8 +27,8 @@ test.describe("Gestión de usuarios (E2E)", () => {
 		await dialogoCrear.getByRole("button", { name: "Crear usuario" }).click();
 		await expect(dialogoCrear).toBeHidden();
 
-		// Búsqueda por email para aislar la fila en la primera página
-		await page.getByLabel("Buscar por email").fill(EMAIL_NUEVO);
+		// Búsqueda por nombre para aislar la fila en la primera página
+		await page.getByLabel("Buscar por nombre o email").fill("usuario e2e");
 		const fila = page.getByRole("row", { name: /e2e\.usuario@test\.dev/ });
 		await expect(fila).toBeVisible();
 		await expect(fila).toContainText("Usuario E2E");

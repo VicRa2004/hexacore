@@ -59,6 +59,8 @@ export interface TablaProps<T> {
 	seleccionable?: boolean;
 	/** Predicado opcional para impedir seleccionar filas concretas (p. ej. el propio usuario). */
 	puedeSeleccionar?: (fila: T) => boolean;
+	/** Buscador o filtros: comparten fila con «Columnas» y siguen visibles al cargar, sin resultados o con error. */
+	barra?: ReactNode;
 	/** Contenido de la barra contextual cuando hay filas seleccionadas. */
 	accionesEnBloque?: (seleccionados: T[], limpiar: () => void) => ReactNode;
 }

@@ -42,7 +42,7 @@ export function AuditoriaFiltrosBar({
 		usuarioId !== undefined && !usuarios.some((u) => u.id === usuarioId);
 
 	return (
-		<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end">
+		<div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:flex lg:w-auto lg:flex-1 lg:flex-wrap lg:items-end">
 			<div className="relative w-full lg:w-64">
 				<Input
 					type="search"

@@ -38,7 +38,7 @@ describe("useUsuariosQuery", () => {
 		};
 		obtenerUsuariosMock.mockResolvedValueOnce(paginaMock);
 		const queryClient = crearQueryClientDeTest();
-		const params = { pagina: 2, limite: 10, email: "ana" };
+		const params = { pagina: 2, limite: 10, busqueda: "ana" };
 
 		const { result } = renderHook(() => useUsuariosQuery(params), {
 			wrapper: crearWrapperQuery(queryClient),

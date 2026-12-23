@@ -226,7 +226,7 @@ describe("PaletaComandos", () => {
 		expect(navigateMock).toHaveBeenCalledWith({ to: "/login" });
 	});
 
-	it("busca usuarios por email tras debounce cuando hay >= 2 caracteres y permiso", async () => {
+	it("busca usuarios por nombre o email tras debounce cuando hay >= 2 caracteres y permiso", async () => {
 		vi.useFakeTimers();
 		useUsuariosQueryMock.mockImplementation(
 			(_params: unknown, opciones?: { enabled?: boolean }) => ({
@@ -261,7 +261,7 @@ describe("PaletaComandos", () => {
 			vi.advanceTimersByTime(250);
 		});
 		expect(useUsuariosQueryMock).toHaveBeenLastCalledWith(
-			{ pagina: 1, limite: 5, email: "l" },
+			{ pagina: 1, limite: 5, busqueda: "l" },
 			{ enabled: false },
 		);
 
@@ -272,7 +272,7 @@ describe("PaletaComandos", () => {
 		});
 
 		expect(useUsuariosQueryMock).toHaveBeenLastCalledWith(
-			{ pagina: 1, limite: 5, email: "laura@" },
+			{ pagina: 1, limite: 5, busqueda: "laura@" },
 			{ enabled: true },
 		);
 
@@ -282,7 +282,7 @@ describe("PaletaComandos", () => {
 		fireEvent.click(opcionUsuario);
 		expect(navigateMock).toHaveBeenCalledWith({
 			to: "/usuarios",
-			search: { email: "laura@hexacore.io" },
+			search: { busqueda: "laura@hexacore.io" },
 		});
 	});
 
@@ -299,7 +299,7 @@ describe("PaletaComandos", () => {
 		});
 
 		expect(useUsuariosQueryMock).toHaveBeenLastCalledWith(
-			{ pagina: 1, limite: 5, email: "laura@hexacore.io" },
+			{ pagina: 1, limite: 5, busqueda: "laura@hexacore.io" },
 			{ enabled: false },
 		);
 	});

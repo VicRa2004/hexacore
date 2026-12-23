@@ -1,5 +1,5 @@
 import type { PermisoDto } from "../api/rolesApi";
-import { agruparPorRecurso } from "./agruparPorRecurso";
+import { agruparPorRecurso, compararAcciones } from "./agruparPorRecurso";
 
 export interface FilaMatriz {
 	recurso: string;
@@ -7,12 +7,14 @@ export interface FilaMatriz {
 	celdas: (PermisoDto | undefined)[];
 }
 
-/** Permisos como tabla recurso × acción (columnas en orden de aparición). */
+/** Permisos como tabla recurso × acción (columnas: leer, crear, actualizar, eliminar y el resto). */
 export function matrizPermisos(permisos: PermisoDto[]): {
 	acciones: string[];
 	filas: FilaMatriz[];
 } {
-	const acciones = [...new Set(permisos.map((p) => p.accion))];
+	const acciones = [...new Set(permisos.map((p) => p.accion))].sort(
+		compararAcciones,
+	);
 	const filas = agruparPorRecurso(permisos).map(([recurso, delRecurso]) => ({
 		recurso,
 		celdas: acciones.map((a) => delRecurso.find((p) => p.accion === a)),

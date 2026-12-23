@@ -31,7 +31,7 @@ export interface PaletaComandosProps {
 	onAlternar: () => void;
 }
 
-/** Buscador global accesible (Ctrl/Cmd+K) con navegación, acciones rápidas y usuarios por email. */
+/** Buscador global accesible (Ctrl/Cmd+K) con navegación, acciones rápidas y usuarios por nombre o email. */
 export function PaletaComandos({
 	abierto,
 	onCerrar,
@@ -75,7 +75,7 @@ export function PaletaComandos({
 		inputRef.current?.focus();
 	}, [abierto]);
 
-	// Debounce para la búsqueda remota de usuarios por email.
+	// Debounce para la búsqueda remota de usuarios por nombre o email.
 	useEffect(() => {
 		if (!abierto) return;
 		const timer = setTimeout(() => {
@@ -85,11 +85,11 @@ export function PaletaComandos({
 	}, [abierto, consulta]);
 
 	const puedeLeerUsuarios = puede("usuarios:leer");
-	const emailConsulta = consultaDebounced.trim();
+	const textoConsulta = consultaDebounced.trim();
 	const buscarUsuarios =
-		abierto && puedeLeerUsuarios && emailConsulta.length >= 2;
+		abierto && puedeLeerUsuarios && textoConsulta.length >= 2;
 	const usuariosQuery = useUsuariosQuery(
-		{ pagina: 1, limite: 5, email: emailConsulta },
+		{ pagina: 1, limite: 5, busqueda: textoConsulta },
 		{ enabled: buscarUsuarios },
 	);
 
@@ -125,7 +125,8 @@ export function PaletaComandos({
 			etiqueta: u.nombre,
 			descripcion: u.email,
 			avatar: { nombre: u.nombre, src: u.avatarUrl },
-			ejecutar: () => navigate({ to: "/usuarios", search: { email: u.email } }),
+			ejecutar: () =>
+				navigate({ to: "/usuarios", search: { busqueda: u.email } }),
 		}));
 	}, [buscarUsuarios, usuariosQuery.data, navigate]);
 
@@ -210,8 +211,8 @@ export function PaletaComandos({
 						aria-activedescendant={
 							comandoActivo ? `${id}-opcion-${comandoActivo.id}` : undefined
 						}
-						aria-label="Buscar comandos o usuarios por email"
-						placeholder="Buscar secciones, acciones o usuarios por email…"
+						aria-label="Buscar comandos o usuarios por nombre o email"
+						placeholder="Buscar secciones, acciones o usuarios por nombre o email…"
 						value={consulta}
 						onChange={(e) => {
 							setConsulta(e.target.value);

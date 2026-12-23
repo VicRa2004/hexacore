@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Save } from "lucide-react";
 import { getErrorMessage } from "@/core/api/client";
 import { usePermisos } from "@/core/auth/permisos";
+import { puedeGestionarCuenta, ROL_ADMIN } from "@/core/auth/rol";
+import { useAuthStore } from "@/core/auth/store";
 import type { Usuario } from "@/core/auth/types";
 import { Button } from "@/core/components/ui/Button";
 import { Checkbox } from "@/core/components/ui/Checkbox";
@@ -50,7 +52,7 @@ function Contenido({ usuario }: { usuario: Usuario }) {
 		<p className="text-sm text-peligro-tinta">{getErrorMessage(error)}</p>
 	) : roles.data && permisos.data && asignacion.data ? (
 		<Formulario
-			usuarioId={usuario.id}
+			usuario={usuario}
 			roles={roles.data}
 			permisos={permisos.data}
 			inicial={asignacion.data}
@@ -63,12 +65,12 @@ function Contenido({ usuario }: { usuario: Usuario }) {
 }
 
 function Formulario({
-	usuarioId,
+	usuario,
 	roles,
 	permisos,
 	inicial,
 }: {
-	usuarioId: number;
+	usuario: Usuario;
 	roles: RolDto[];
 	permisos: PermisoDto[];
 	inicial: AsignacionUsuario;
@@ -83,8 +85,12 @@ function Formulario({
 				]),
 			),
 	);
-	const guardar = useActualizarAsignacionMutation(usuarioId);
-	const editable = usePermisos().puede("asignaciones:actualizar");
+	const guardar = useActualizarAsignacionMutation(usuario.id);
+	const yo = useAuthStore((s) => s.usuario);
+	const soyAdmin = yo?.roles.includes(ROL_ADMIN) ?? false;
+	const gestionable = puedeGestionarCuenta(yo, usuario);
+	const { puede } = usePermisos();
+	const editable = puede("asignaciones:actualizar") && gestionable;
 	const porRoles = new Set(
 		roles
 			.filter((r) => rolIds.has(r.id))
@@ -115,6 +121,12 @@ function Formulario({
 	return (
 		// Sin asignaciones:actualizar se ve todo pero no se puede cambiar.
 		<fieldset disabled={!editable} className="space-y-5">
+			{!gestionable && (
+				<p className="text-sm text-tinta-tenue">
+					Es la cuenta de un administrador: solo otro administrador puede
+					cambiar sus roles y permisos.
+				</p>
+			)}
 			<fieldset className="space-y-2">
 				<legend className="text-xs font-semibold uppercase tracking-wider text-tinta-suave">
 					Roles
@@ -125,6 +137,8 @@ function Formulario({
 							key={rol.id}
 							label={rol.nombre}
 							checked={rolIds.has(rol.id)}
+							// Solo un ADMIN concede este rol.
+							disabled={rol.nombre === ROL_ADMIN && !soyAdmin}
 							onChange={() => toggleRol(rol.id)}
 						/>
 					))}

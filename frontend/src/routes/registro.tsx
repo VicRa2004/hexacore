@@ -4,6 +4,7 @@ import { RegistroPage } from "@/modules/auth/pages/RegistroPage";
 
 export const Route = createFileRoute("/registro")({
 	component: RegistroRouteComponent,
+	staticData: { titulo: "Crear cuenta" },
 });
 
 function RegistroRouteComponent() {

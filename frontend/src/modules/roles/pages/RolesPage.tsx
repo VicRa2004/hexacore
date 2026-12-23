@@ -5,6 +5,7 @@ import { getErrorMessage } from "@/core/api/client";
 import { usePermisos } from "@/core/auth/permisos";
 import { Encabezado } from "@/core/components/layout/Encabezado";
 import { Button } from "@/core/components/ui/Button";
+import { ConfirmDialog } from "@/core/components/ui/ConfirmDialog";
 import { Dialog } from "@/core/components/ui/Dialog";
 import { EmptyState } from "@/core/components/ui/EmptyState";
 import { Skeleton } from "@/core/components/ui/Skeleton";
@@ -22,6 +23,9 @@ export function RolesPage() {
 	const error = roles.error ?? permisos.error;
 	const [seleccionadoId, setSeleccionadoId] = useState<number>();
 	const [creando, setCreando] = useState(false);
+	const [sucio, setSucio] = useState(false);
+	/** Rol al que se quiere pasar con cambios sin guardar, a la espera de confirmar. */
+	const [destinoId, setDestinoId] = useState<number>();
 	const puedeCrear = puede("roles:crear");
 
 	useEffect(() => {
@@ -37,6 +41,12 @@ export function RolesPage() {
 
 	const lista = roles.data ?? [];
 	const rol = lista.find((r) => r.id === seleccionadoId) ?? lista[0];
+
+	const seleccionar = (id: number) => {
+		if (id === rol?.id) return;
+		if (sucio) setDestinoId(id);
+		else setSeleccionadoId(id);
+	};
 
 	return (
 		<div className="space-y-6">
@@ -83,13 +93,14 @@ export function RolesPage() {
 						roles={lista}
 						totalPermisos={permisos.data?.length ?? 0}
 						seleccionadoId={rol.id}
-						onSeleccionar={setSeleccionadoId}
+						onSeleccionar={seleccionar}
 					/>
 					<RolEditor
 						key={rol.id}
 						rol={rol}
 						permisos={permisos.data ?? []}
 						onEliminado={() => setSeleccionadoId(undefined)}
+						onSucio={setSucio}
 					/>
 				</div>
 			)}
@@ -103,13 +114,26 @@ export function RolesPage() {
 				{creando && (
 					<CrearRolForm
 						onCreado={(id) => {
-							setSeleccionadoId(id);
 							setCreando(false);
+							seleccionar(id);
 						}}
 						onCancelar={() => setCreando(false)}
 					/>
 				)}
 			</Dialog>
+
+			<ConfirmDialog
+				abierto={destinoId !== undefined}
+				titulo="¿Descartar los cambios?"
+				mensaje={`Hay cambios sin guardar en el rol ${rol?.nombre}. Si cambias de rol, se pierden.`}
+				textoConfirmar="Descartar cambios"
+				peligroso
+				onCancelar={() => setDestinoId(undefined)}
+				onConfirmar={() => {
+					setSeleccionadoId(destinoId);
+					setDestinoId(undefined);
+				}}
+			/>
 		</div>
 	);
 }

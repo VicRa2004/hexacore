@@ -7,6 +7,7 @@ import {
 	UserX,
 } from "lucide-react";
 import { usePermisos } from "@/core/auth/permisos";
+import { puedeGestionarCuenta } from "@/core/auth/rol";
 import { useAuthStore } from "@/core/auth/store";
 import type { Usuario } from "@/core/auth/types";
 import { Button } from "@/core/components/ui/Button";
@@ -23,11 +24,13 @@ export function AccionesUsuario({
 	onAccion: (accion: AccionUsuario, usuario: Usuario) => void;
 }) {
 	const { puede } = usePermisos();
-	const yo = useAuthStore((s) => s.usuario?.id) === usuario.id;
-	const editar = puede("usuarios:actualizar");
+	const sesion = useAuthStore((s) => s.usuario);
+	const yo = sesion?.id === usuario.id;
+	const gestionable = puedeGestionarCuenta(sesion, usuario);
+	const editar = puede("usuarios:actualizar") && gestionable;
 	// A uno mismo no se le desactiva ni elimina (el backend también lo impide).
 	const activo = editar && !yo;
-	const eliminar = puede("usuarios:eliminar") && !yo;
+	const eliminar = puede("usuarios:eliminar") && gestionable && !yo;
 
 	return (
 		<div className="flex justify-end gap-1.5">

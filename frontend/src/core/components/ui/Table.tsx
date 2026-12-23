@@ -44,6 +44,7 @@ export function Tabla<T>({
 	seleccionable = false,
 	puedeSeleccionar,
 	accionesEnBloque,
+	barra,
 }: TablaProps<T>) {
 	const filas = useMemo(
 		() =>
@@ -95,11 +96,15 @@ export function Tabla<T>({
 		onRowSelectionChange: setRowSelection,
 	});
 
-	if (isLoading) return <TablaCarga />;
-	if (error) return <TablaError error={error} />;
-	if (filas.length === 0) {
-		return vacio ?? <EmptyState icono={Inbox} titulo="No hay resultados" />;
-	}
+	// Lo que ocupa el sitio de la tabla cuando no hay filas que enseñar.
+	const aviso = isLoading ? (
+		<TablaCarga />
+	) : error ? (
+		<TablaError error={error} />
+	) : filas.length === 0 ? (
+		(vacio ?? <EmptyState icono={Inbox} titulo="No hay resultados" />)
+	) : null;
+	if (aviso && !barra) return aviso;
 
 	const columnasOcultables = table
 		.getAllLeafColumns()
@@ -119,9 +124,10 @@ export function Tabla<T>({
 		};
 	});
 
-	const filasSeleccionadas = seleccionable
-		? table.getSelectedRowModel().rows.map((row) => row.original as T)
-		: [];
+	const filasSeleccionadas =
+		seleccionable && !aviso
+			? table.getSelectedRowModel().rows.map((row) => row.original as T)
+			: [];
 	const limpiarSeleccion = () => setRowSelection({});
 	const mostrarSelector = Boolean(tablaId && itemsSelector.length > 0);
 	const mostrarBarraBloque = Boolean(
@@ -130,8 +136,8 @@ export function Tabla<T>({
 
 	return (
 		<div className="space-y-3">
-			{(mostrarSelector || mostrarBarraBloque) && (
-				<div className="flex flex-wrap items-center justify-between gap-3">
+			{(barra || mostrarSelector || mostrarBarraBloque) && (
+				<div className="flex flex-wrap items-end gap-3">
 					{mostrarBarraBloque ? (
 						<BarraAccionesBloque
 							cantidad={filasSeleccionadas.length}
@@ -142,111 +148,115 @@ export function Tabla<T>({
 							onLimpiar={limpiarSeleccion}
 						/>
 					) : (
-						<div />
+						barra
 					)}
 					{mostrarSelector && (
-						<SelectorColumnas
-							columnas={itemsSelector}
-							hayCambios={hayCambios}
-							onRestablecer={restablecer}
-						/>
+						<div className="ml-auto">
+							<SelectorColumnas
+								columnas={itemsSelector}
+								hayCambios={hayCambios}
+								onRestablecer={restablecer}
+							/>
+						</div>
 					)}
 				</div>
 			)}
 
-			<div className="relative overflow-x-auto rounded-xl border border-borde bg-superficie shadow-sm">
-				<table className="w-full text-left text-sm" aria-label={etiqueta}>
-					<thead className="border-b border-borde bg-elevada/50 text-xs font-medium text-tinta-tenue">
-						{table.getHeaderGroups().map((headerGroup) => (
-							<tr key={headerGroup.id}>
-								{seleccionable && (
-									<th scope="col" className="w-11 px-4 py-3">
-										<CheckboxSeleccion
-											checked={table.getIsAllRowsSelected()}
-											indeterminate={table.getIsSomeRowsSelected()}
-											label="Seleccionar todas las filas visibles"
-											onChange={table.getToggleAllRowsSelectedHandler()}
-										/>
-									</th>
-								)}
-								{headerGroup.headers.map((header) => {
-									const ordenable =
-										Boolean(onCambioOrden) && header.column.getCanSort();
-									const estadoOrden = header.column.getIsSorted();
-									const ariaSort = ordenable
-										? estadoOrden === "asc"
-											? "ascending"
-											: estadoOrden === "desc"
-												? "descending"
-												: "none"
-										: undefined;
+			{aviso ?? (
+				<div className="relative overflow-x-auto rounded-xl border border-borde bg-superficie shadow-sm">
+					<table className="w-full text-left text-sm" aria-label={etiqueta}>
+						<thead className="border-b border-borde bg-elevada/50 text-xs font-medium text-tinta-tenue">
+							{table.getHeaderGroups().map((headerGroup) => (
+								<tr key={headerGroup.id}>
+									{seleccionable && (
+										<th scope="col" className="w-11 px-4 py-3">
+											<CheckboxSeleccion
+												checked={table.getIsAllRowsSelected()}
+												indeterminate={table.getIsSomeRowsSelected()}
+												label="Seleccionar todas las filas visibles"
+												onChange={table.getToggleAllRowsSelectedHandler()}
+											/>
+										</th>
+									)}
+									{headerGroup.headers.map((header) => {
+										const ordenable =
+											Boolean(onCambioOrden) && header.column.getCanSort();
+										const estadoOrden = header.column.getIsSorted();
+										const ariaSort = ordenable
+											? estadoOrden === "asc"
+												? "ascending"
+												: estadoOrden === "desc"
+													? "descending"
+													: "none"
+											: undefined;
 
-									return (
-										<th
-											key={header.id}
-											scope="col"
-											aria-sort={ariaSort}
+										return (
+											<th
+												key={header.id}
+												scope="col"
+												aria-sort={ariaSort}
+												className={cn(
+													"px-4 py-3 font-medium sm:px-6",
+													header.column.columnDef.meta?.className,
+												)}
+											>
+												{header.isPlaceholder ? null : ordenable ? (
+													<button
+														type="button"
+														onClick={header.column.getToggleSortingHandler()}
+														className="group inline-flex cursor-pointer items-center gap-1.5 rounded hover:text-tinta focus-visible:outline-2 focus-visible:outline-acento"
+													>
+														<table.FlexRender header={header} />
+														<IconoOrden direccion={estadoOrden} />
+													</button>
+												) : (
+													<table.FlexRender header={header} />
+												)}
+											</th>
+										);
+									})}
+								</tr>
+							))}
+						</thead>
+						<tbody className="divide-y divide-borde">
+							{table.getRowModel().rows.map((row) => (
+								<tr
+									key={row.id}
+									data-selected={row.getIsSelected() || undefined}
+									className={cn(
+										"transition-colors hover:bg-elevada/40",
+										row.getIsSelected() && "bg-acento-suave/50",
+									)}
+								>
+									{seleccionable && (
+										<td className="w-11 px-4 py-4">
+											<CheckboxSeleccion
+												checked={row.getIsSelected()}
+												disabled={!row.getCanSelect()}
+												label={`Seleccionar fila ${row.id}`}
+												onChange={row.getToggleSelectedHandler()}
+											/>
+										</td>
+									)}
+									{row.getVisibleCells().map((cell) => (
+										<td
+											key={cell.id}
 											className={cn(
-												"px-6 py-3 font-medium",
-												header.column.columnDef.meta?.className,
+												"px-4 py-4 text-tinta-suave sm:px-6",
+												cell.column.columnDef.meta?.className,
 											)}
 										>
-											{header.isPlaceholder ? null : ordenable ? (
-												<button
-													type="button"
-													onClick={header.column.getToggleSortingHandler()}
-													className="group inline-flex cursor-pointer items-center gap-1.5 rounded hover:text-tinta focus-visible:outline-2 focus-visible:outline-acento"
-												>
-													<table.FlexRender header={header} />
-													<IconoOrden direccion={estadoOrden} />
-												</button>
-											) : (
-												<table.FlexRender header={header} />
-											)}
-										</th>
-									);
-								})}
-							</tr>
-						))}
-					</thead>
-					<tbody className="divide-y divide-borde">
-						{table.getRowModel().rows.map((row) => (
-							<tr
-								key={row.id}
-								data-selected={row.getIsSelected() || undefined}
-								className={cn(
-									"transition-colors hover:bg-elevada/40",
-									row.getIsSelected() && "bg-acento-suave/50",
-								)}
-							>
-								{seleccionable && (
-									<td className="w-11 px-4 py-4">
-										<CheckboxSeleccion
-											checked={row.getIsSelected()}
-											disabled={!row.getCanSelect()}
-											label={`Seleccionar fila ${row.id}`}
-											onChange={row.getToggleSelectedHandler()}
-										/>
-									</td>
-								)}
-								{row.getVisibleCells().map((cell) => (
-									<td
-										key={cell.id}
-										className={cn(
-											"px-6 py-4 text-tinta-suave",
-											cell.column.columnDef.meta?.className,
-										)}
-									>
-										<table.FlexRender cell={cell} />
-									</td>
-								))}
-							</tr>
-						))}
-					</tbody>
-				</table>
-			</div>
+											<table.FlexRender cell={cell} />
+										</td>
+									))}
+								</tr>
+							))}
+						</tbody>
+					</table>
+				</div>
+			)}
 
-			{datos && !Array.isArray(datos) && onCambioPagina && (
+			{!aviso && datos && !Array.isArray(datos) && onCambioPagina && (
 				<Paginacion {...datos} onCambioPagina={onCambioPagina} />
 			)}
 		</div>
