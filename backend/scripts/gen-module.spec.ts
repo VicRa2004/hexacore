@@ -46,6 +46,8 @@ describe("gen-module", () => {
 			]);
 			sh(["node_modules/.bin/tsc", "--noEmit"]);
 			sh(["bun", "test", "src/modules/ordenCompra"]);
+			// Sus permisos quedan en el catálogo que se sincroniza en cada despliegue.
+			sh(["bun", "test", "src/catalogoPermisos.spec.ts"]);
 			sh([
 				"node_modules/.bin/depcruise",
 				"src",

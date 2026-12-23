@@ -1,5 +1,5 @@
 // Genera un módulo CRUD hexagonal en src/modules/<nombre> a partir de plantillas
-// basadas en src/core/usuario, lo registra en src/modules.ts y añade su modelo Prisma.
+// basadas en src/core/usuario, lo registra en src/modules.ts y añade su modelo Prisma y sus permisos.
 // Uso: bun scripts/gen-module.ts <nombre> [--root <dir-backend>]
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -696,6 +696,22 @@ if (!modulesSrc.includes("\n];")) {
 modulesSrc = modulesSrc.replace("\n];", `\n\t${n}Module,\n];`);
 writeFileSync(modulesPath, modulesSrc);
 
+// Permisos en el catálogo: el seed los crea y los concede a ADMIN en el próximo despliegue
+const catalogoPath = join(root, "prisma/catalogo.ts");
+const catalogoSrc = readFileSync(catalogoPath, "utf8");
+if (!catalogoSrc.includes("\n};")) {
+	console.error(`No se encontró el cierre "};" de PERMISOS en ${catalogoPath}`);
+	process.exit(1);
+}
+const claveRecurso = kebabs.includes("-") ? `"${kebabs}"` : kebabs;
+writeFileSync(
+	catalogoPath,
+	catalogoSrc.replace(
+		"\n};",
+		`\n\t${claveRecurso}: ["crear", "leer", "actualizar", "eliminar"],\n};`,
+	),
+);
+
 // Modelo Prisma mínimo
 const schemaPath = join(root, "prisma/schema.prisma");
 writeFileSync(
@@ -749,6 +765,6 @@ console.log(`
 Módulo ${n} creado en src/modules/${n} y registrado en src/modules.ts.
 Siguientes pasos:
   1. Ajustar el modelo ${N} en prisma/schema.prisma y crear la migración: pnpm db:migrate
-  2. Añadir los permisos "${kebabs}:{crear,leer,actualizar,eliminar}" en prisma/seed.ts
+  2. Cargar sus permisos ("${kebabs}:*", ya en prisma/catalogo.ts) en la BD: pnpm db:seed
   3. Regenerar el contrato del frontend: pnpm gen:api
 `);

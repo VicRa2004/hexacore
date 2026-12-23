@@ -41,6 +41,8 @@ jobs:
       # Lo mismo que el servicio `migrate` del compose en cada deploy.
       - name: Migraciones (prisma migrate deploy)
         run: pnpm --filter backend exec prisma migrate deploy
+      - name: Catálogo de permisos (dos veces, debe ser idempotente)
+        run: pnpm db:seed && pnpm db:seed
       - run: pnpm verify
       - run: pnpm test:e2e
       - name: Instalar Chromium para Playwright

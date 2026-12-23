@@ -26,7 +26,7 @@
 			"@modules/*": ["./src/modules/*"]
 		}
 	},
-	"include": ["src/**/*"],
+	"include": ["src/**/*", "prisma/**/*.ts"],
 	"exclude": [
 		"node_modules",
 		"docs",

@@ -80,6 +80,7 @@ export class PrismaAutorizacionRepository implements AutorizacionRepository {
 
 	async buscarTodos(): Promise<Permiso[]> {
 		const registros = await prisma.permiso.findMany({
+			where: { isActivo: true },
 			orderBy: [{ recurso: "asc" }, { accion: "asc" }],
 		});
 

@@ -1,105 +1,101 @@
 /**
- * Seed mínimo: catálogo de roles, permisos y su asignación. Idempotente y seguro
- * en cualquier entorno (lo cargan los e2e y `prisma migrate`). Los usuarios de
- * prueba y los datos de ejemplo están en `seed-demo.ts`.
+ * Sincroniza el catálogo de permisos y roles (`catalogo.ts`) con la BD. Corre en cada
+ * despliegue (servicio `migrate`), tras las migraciones. Idempotente y seguro en cualquier
+ * entorno: no borra filas ni pisa lo que un administrador haya cambiado en los roles.
+ * Los usuarios de prueba están en `seed-demo.ts`.
  */
-import { prisma } from "../src/core/config/prisma";
+import { enTransaccion, prisma } from "../src/core/config/prisma";
+import { PERMISOS, ROLES } from "./catalogo";
 
-export async function sembrarCatalogo() {
-	console.log("🌱 Iniciando el proceso de seed...");
+const claveDe = (p: { recurso: string; accion: string }) =>
+	`${p.recurso}:${p.accion}`;
 
-	// ─── 1. Roles ───────────────────────────────────────────────────────────────
-	const datosRoles = [
-		{ nombre: "USUARIO", descripcion: "Usuario estándar del sistema" },
-		{ nombre: "ADMIN", descripcion: "Administrador con acceso total" },
-		{ nombre: "MOD", descripcion: "Moderador con acceso parcial" },
-	];
+/**
+ * - Permiso nuevo en el catálogo: se crea y se concede a los roles que lo llevan.
+ * - Permiso que ya no está: se desactiva (deja de conceder acceso) y conserva sus
+ *   asignaciones, así que vuelve tal cual si regresa al catálogo (p. ej. un rollback).
+ * - Rol existente: solo recibe permisos recién creados; los que un administrador le
+ *   quitó no vuelven. Los roles con `"todos"` (ADMIN) sí se completan siempre.
+ */
+export async function sincronizarCatalogo() {
+	const resumen = await enTransaccion(async () => {
+		const catalogo = Object.entries(PERMISOS).flatMap(([recurso, acciones]) =>
+			acciones.map((accion) => ({ recurso, accion })),
+		);
+		const claves = new Set(catalogo.map(claveDe));
 
-	for (const rol of datosRoles) {
-		await prisma.rol.upsert({
-			where: { nombre: rol.nombre },
-			update: { descripcion: rol.descripcion },
-			create: rol,
+		const previos = await prisma.permiso.findMany();
+		const clavesPrevias = new Set(previos.map(claveDe));
+		const nuevos = catalogo.filter((p) => !clavesPrevias.has(claveDe(p)));
+		const reactivados = previos.filter(
+			(p) => !p.isActivo && claves.has(claveDe(p)),
+		);
+		const obsoletos = previos.filter(
+			(p) => p.isActivo && !claves.has(claveDe(p)),
+		);
+
+		await prisma.permiso.createMany({ data: nuevos });
+		await prisma.permiso.updateMany({
+			where: { id: { in: reactivados.map((p) => p.id) } },
+			data: { isActivo: true },
 		});
-	}
-	console.log("✅ Roles inicializados");
-
-	// ─── 2. Permisos atómicos ────────────────────────────────────────────────────
-	const datosPermisos = [
-		{ recurso: "usuarios", accion: "crear" },
-		{ recurso: "usuarios", accion: "leer" },
-		{ recurso: "usuarios", accion: "actualizar" },
-		{ recurso: "usuarios", accion: "eliminar" },
-		{ recurso: "permisos", accion: "crear" },
-		{ recurso: "permisos", accion: "leer" },
-		{ recurso: "permisos", accion: "actualizar" },
-		{ recurso: "permisos", accion: "eliminar" },
-		{ recurso: "roles", accion: "crear" },
-		{ recurso: "roles", accion: "leer" },
-		{ recurso: "roles", accion: "actualizar" },
-		{ recurso: "roles", accion: "eliminar" },
-		{ recurso: "asignaciones", accion: "leer" },
-		{ recurso: "asignaciones", accion: "actualizar" },
-		{ recurso: "auditoria", accion: "leer" },
-		{ recurso: "ajustes", accion: "leer" },
-		{ recurso: "ajustes", accion: "actualizar" },
-	];
-
-	for (const p of datosPermisos) {
-		await prisma.permiso.upsert({
-			where: {
-				recurso_accion: { recurso: p.recurso, accion: p.accion },
-			},
-			update: {},
-			create: p,
+		await prisma.permiso.updateMany({
+			where: { id: { in: obsoletos.map((p) => p.id) } },
+			data: { isActivo: false },
 		});
-	}
-	console.log("✅ Permisos atómicos inicializados");
 
-	// ─── 3. Asignación de permisos a roles ──────────────────────────────────────
-	const permisosPorRol: Record<string, { recurso: string; accion: string }[]> =
-		{
-			ADMIN: datosPermisos,
-			MOD: [
-				{ recurso: "usuarios", accion: "crear" },
-				{ recurso: "usuarios", accion: "leer" },
-				{ recurso: "usuarios", accion: "actualizar" },
-			],
-			USUARIO: [{ recurso: "usuarios", accion: "leer" }],
-		};
+		const idPorClave = new Map(
+			(await prisma.permiso.findMany({ where: { isActivo: true } })).map(
+				(p) => [claveDe(p), p.id],
+			),
+		);
+		const clavesNuevas = new Set(nuevos.map(claveDe));
 
-	for (const [nombreRol, permisos] of Object.entries(permisosPorRol)) {
-		const rol = await prisma.rol.findUnique({ where: { nombre: nombreRol } });
-		if (!rol) continue;
+		for (const { nombre, descripcion, permisos } of ROLES) {
+			const existente = await prisma.rol.findUnique({ where: { nombre } });
+			const rol =
+				existente ??
+				(await prisma.rol.create({ data: { nombre, descripcion } }));
 
-		for (const p of permisos) {
-			const permiso = await prisma.permiso.findUnique({
-				where: {
-					recurso_accion: { recurso: p.recurso, accion: p.accion },
-				},
-			});
-			if (!permiso) continue;
+			const suyos = permisos === "todos" ? [...claves] : permisos;
+			const aConceder =
+				existente && permisos !== "todos"
+					? suyos.filter((clave) => clavesNuevas.has(clave))
+					: suyos;
 
-			await prisma.rolPermiso.upsert({
-				where: {
-					rolId_permisoId: { rolId: rol.id, permisoId: permiso.id },
-				},
-				update: {},
-				create: { rolId: rol.id, permisoId: permiso.id },
+			await prisma.rolPermiso.createMany({
+				data: aConceder.map((clave) => {
+					const permisoId = idPorClave.get(clave);
+					if (!permisoId)
+						throw new Error(
+							`El rol ${nombre} pide ${clave}, que no está en PERMISOS`,
+						);
+					return { rolId: rol.id, permisoId };
+				}),
+				skipDuplicates: true,
 			});
 		}
-	}
-	console.log("✅ Permisos asignados a roles");
+
+		return {
+			nuevos: nuevos.map(claveDe),
+			reactivados: reactivados.map(claveDe),
+			obsoletos: obsoletos.map(claveDe),
+		};
+	});
+
+	const lista = (c: string[]) => (c.length ? c.join(", ") : "ninguno");
+	console.log("✅ Catálogo de permisos y roles sincronizado");
+	console.log(`   - nuevos:       ${lista(resumen.nuevos)}`);
+	console.log(`   - reactivados:  ${lista(resumen.reactivados)}`);
+	console.log(`   - desactivados: ${lista(resumen.obsoletos)}`);
+	return resumen;
 }
 
 if (import.meta.main) {
-	sembrarCatalogo()
-		.then(async () => {
-			await prisma.$disconnect();
-			console.log("🏁 Seed finalizado correctamente.");
-		})
+	sincronizarCatalogo()
+		.then(() => prisma.$disconnect())
 		.catch(async (e) => {
-			console.error("❌ Error ejecutando seed:", e);
+			console.error("❌ Error sincronizando el catálogo:", e);
 			await prisma.$disconnect();
 			process.exit(1);
 		});

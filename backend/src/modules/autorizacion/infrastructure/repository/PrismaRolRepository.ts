@@ -12,8 +12,14 @@ import type {
 	RolRepository,
 } from "../../domain/repository/RolRepository";
 
+/**
+ * Los permisos retirados del catálogo (`isActivo: false`) no se leen ni se tocan al
+ * guardar: siguen asignados por si vuelven (ver `prisma/seed.ts`).
+ */
+const vigente = { permiso: { isActivo: true } };
+
 const conPermisos = {
-	permisos: { include: { permiso: true } },
+	permisos: { where: vigente, include: { permiso: true } },
 } satisfies Prisma.RolInclude;
 
 type RolConPermisos = Prisma.RolGetPayload<{ include: typeof conPermisos }>;
@@ -36,7 +42,7 @@ async function verificarExisten(
 ): Promise<void> {
 	const [permisos, roles] = await Promise.all([
 		tx.permiso.findMany({
-			where: { id: { in: permisoIds } },
+			where: { id: { in: permisoIds }, isActivo: true },
 			select: { id: true },
 		}),
 		tx.rol.findMany({ where: { id: { in: rolIds } }, select: { id: true } }),
@@ -109,13 +115,13 @@ export class PrismaRolRepository implements RolRepository {
 			await verificarNombreLibre(tx, datos.nombre, id);
 			await verificarExisten(tx, permisoIds);
 
+			await tx.rolPermiso.deleteMany({ where: { rolId: id, ...vigente } });
 			const registro = await tx.rol.update({
 				where: { id },
 				data: {
 					nombre: datos.nombre,
 					descripcion: datos.descripcion,
 					permisos: {
-						deleteMany: {},
 						create: permisoIds.map((permisoId) => ({ permisoId })),
 					},
 				},
@@ -145,6 +151,7 @@ export class PrismaRolRepository implements RolRepository {
 			select: {
 				roles: { select: { rolId: true }, orderBy: { rolId: "asc" } },
 				permisosDirectos: {
+					where: vigente,
 					select: { permisoId: true, concedido: true },
 					orderBy: { permisoId: "asc" },
 				},
@@ -172,7 +179,9 @@ export class PrismaRolRepository implements RolRepository {
 			await verificarExisten(tx, [...directos.keys()], rolIds);
 
 			await tx.usuarioRol.deleteMany({ where: { usuarioId } });
-			await tx.usuarioPermiso.deleteMany({ where: { usuarioId } });
+			await tx.usuarioPermiso.deleteMany({
+				where: { usuarioId, ...vigente },
+			});
 			await tx.usuarioRol.createMany({
 				data: rolIds.map((rolId) => ({ usuarioId, rolId })),
 			});

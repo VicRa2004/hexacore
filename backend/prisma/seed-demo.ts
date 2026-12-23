@@ -5,7 +5,7 @@
  */
 import bcrypt from "bcrypt";
 import { prisma } from "../src/core/config/prisma";
-import { sembrarCatalogo } from "./seed";
+import { sincronizarCatalogo } from "./seed";
 
 const PASSWORD = "SecurePass123!";
 
@@ -55,7 +55,7 @@ async function main() {
 			"seed-demo crea usuarios con contraseña conocida: no se ejecuta en producción",
 		);
 	}
-	await sembrarCatalogo();
+	await sincronizarCatalogo();
 
 	const password = await bcrypt.hash(PASSWORD, 10);
 	const roles = new Map(

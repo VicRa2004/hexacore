@@ -21,7 +21,7 @@ export interface AutorizacionRepository {
 
 	// ── CRUD de permisos ────────────────────────────────────────────────────────
 
-	/** Retorna todos los permisos registrados en el sistema. */
+	/** Retorna los permisos vigentes (sin los retirados del catálogo). */
 	buscarTodos(): Promise<Permiso[]>;
 
 	/**

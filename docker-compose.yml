@@ -33,14 +33,18 @@ x-app: &app
     PORT: 3000
     # Solo se llega a `app` a través de Traefik: el rate limit usa su X-Forwarded-For.
     TRUST_PROXY: ${TRUST_PROXY:-true}
+  # Red de Dokploy: donde viven sus bases de datos y Traefik. Dokploy solo la añade a los
+  # servicios con dominio (`app`); sin declararla, `migrate` no resuelve el host de la BD.
+  networks:
+    - dokploy-network
 
 services:
-  # Aplica las migraciones pendientes en cada deploy y termina. `migrate deploy`
-  # nunca resetea ni borra datos; si falla, `app` no arranca.
+  # En cada deploy aplica las migraciones pendientes, sincroniza el catálogo de permisos
+  # y roles (prisma/seed.ts) y termina. Nunca resetea ni borra datos; si falla, `app` no arranca.
   migrate:
     <<: *app
     restart: "no"
-    command: ["bun", "--bun", "node_modules/prisma/build/index.js", "migrate", "deploy"]
+    command: ["sh", "-c", "bun --bun node_modules/prisma/build/index.js migrate deploy && bun prisma/seed.ts"]
 
   app:
     <<: *app
@@ -62,3 +66,8 @@ services:
 
 volumes:
   uploads:
+
+networks:
+  # La crea Dokploy. Fuera de Dokploy: docker network create dokploy-network
+  dokploy-network:
+    external: true

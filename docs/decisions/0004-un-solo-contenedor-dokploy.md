@@ -7,8 +7,8 @@ El despliegue es en Dokploy. Separar frontend y backend en dos servicios obliga 
 ## Decisión
 
 - Un único servicio `app`: el backend sirve la API y `frontend/dist` (`serveStatic`), un solo dominio, puerto `3000`.
-- PostgreSQL no va en el compose: es un servicio aparte de Dokploy y llega por `DATABASE_URL`.
-- Un servicio `migrate` ejecuta `prisma migrate deploy` antes de arrancar `app`.
+- PostgreSQL no va en el compose: es un servicio aparte de Dokploy y llega por `DATABASE_URL`, a través de la red externa `dokploy-network` declarada en el compose (Dokploy solo la añade por su cuenta a los servicios con dominio, no a `migrate`).
+- Un servicio `migrate` ejecuta `prisma migrate deploy` y sincroniza el catálogo de permisos antes de arrancar `app`.
 
 ## Consecuencias
 

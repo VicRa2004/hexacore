@@ -106,7 +106,7 @@ pnpm db:migrate     # aplica las migraciones
 pnpm db:seed:demo   # roles, permisos, admin@dev.com / mod@dev.com / usuario@dev.com y usuarios de ejemplo
 ```
 
-`pnpm db:seed` carga solo el catálogo de roles y permisos (lo que necesita cualquier entorno). El de demo crea usuarios con contraseña conocida (`SecurePass123!`) y se niega a correr con `NODE_ENV=prod`. `pnpm db:down` para el contenedor sin borrar los datos.
+`pnpm db:seed` sincroniza solo el catálogo de roles y permisos (`backend/prisma/catalogo.ts`), igual que cada despliegue. El de demo crea usuarios con contraseña conocida (`SecurePass123!`) y se niega a correr con `NODE_ENV=prod`. `pnpm db:down` para el contenedor sin borrar los datos.
 
 **4. Desarrollo**
 
@@ -129,13 +129,15 @@ pnpm lint:fix   # corrige automáticamente
 
 Pensado para desplegar en **Dokploy** como servicio *Docker Compose*:
 
-1. Crea la BD PostgreSQL como servicio de Dokploy y copia su *Internal Connection URL*.
+1. Crea la BD PostgreSQL como servicio de Dokploy y copia su *Internal Connection URL*. El compose ya usa la red `dokploy-network`, así que no hace falta exponer la BD con un puerto externo. No actives *Isolated Deployments*: sacaría a los servicios de esa red.
 2. En la pestaña *Environment* define `DATABASE_URL` y `JWT_SECRET` (ver `.env.example`).
 3. Asigna un dominio al servicio `app`, puerto `3000`.
 
-Un solo contenedor sirve la API (`/api`), la documentación (`/docs`) y el frontend compilado, así que basta un dominio. En cada deploy el servicio `migrate` aplica las migraciones pendientes (`prisma migrate deploy`, nunca borra datos) antes de arrancar `app`. La imagen rechaza el `JWT_SECRET` de ejemplo.
+Un solo contenedor sirve la API (`/api`), la documentación (`/docs`) y el frontend compilado, así que basta un dominio. En cada deploy el servicio `migrate` aplica las migraciones pendientes (`prisma migrate deploy`, nunca borra datos) y sincroniza los permisos antes de arrancar `app`: crea los nuevos, los concede a `ADMIN` y desactiva los que el código ya no usa. La imagen rechaza el `JWT_SECRET` de ejemplo.
 
-En local: `cp .env.example .env` y `docker compose up --build` (necesita una BD accesible desde el contenedor). Para desarrollo usa `pnpm db:up` + `pnpm dev`.
+El primer administrador se crea desde la terminal del contenedor `app`: `bun scripts/create-admin.ts`.
+
+En local: `cp .env.example .env`, `docker network create dokploy-network` (una vez) y `docker compose up --build` (necesita una BD accesible desde el contenedor). Para desarrollo usa `pnpm db:up` + `pnpm dev`.
 
 ---
 
