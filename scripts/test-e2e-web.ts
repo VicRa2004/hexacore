@@ -4,6 +4,7 @@ import path from "node:path";
 
 const ROOT_DIR = path.resolve(import.meta.dirname, "..");
 const BACKEND_DIR = path.join(ROOT_DIR, "backend");
+const FRONTEND_DIR = path.join(ROOT_DIR, "frontend");
 
 function cargarEnvBackendSiFalta(): void {
 	const envPath = path.join(BACKEND_DIR, ".env");
@@ -85,7 +86,9 @@ async function esperarUrl(
 	throw new Error(`Timeout esperando a ${nombre} en ${url}`);
 }
 
-async function detenerProceso(proceso: Bun.Subprocess | undefined): Promise<void> {
+async function detenerProceso(
+	proceso: Bun.Subprocess | undefined,
+): Promise<void> {
 	if (!proceso || proceso.exitCode !== null) return;
 	proceso.kill("SIGTERM");
 	const timeout = setTimeout(() => {
@@ -110,7 +113,11 @@ if (testDbUrl === process.env.DATABASE_URL) {
 const dbEnv = { ...process.env, DATABASE_URL: testDbUrl, NODE_ENV: "test" };
 const prismaBin = path.join(BACKEND_DIR, "node_modules/prisma/build/index.js");
 
-ejecutarSync(["bun", prismaBin, "migrate", "reset", "--force"], BACKEND_DIR, dbEnv);
+ejecutarSync(
+	["bun", prismaBin, "migrate", "reset", "--force"],
+	BACKEND_DIR,
+	dbEnv,
+);
 ejecutarSync(["bun", "prisma/seed-demo.ts"], BACKEND_DIR, dbEnv);
 
 const puertoBackend = await obtenerPuertoLibre();
@@ -120,7 +127,20 @@ const urlFrontend = `http://localhost:${puertoFrontend}`;
 
 let backendProc: Bun.Subprocess | undefined;
 let frontendProc: Bun.Subprocess | undefined;
+let playwrightProc: Bun.Subprocess | undefined;
 let codigoSalida = 1;
+
+// Desde aquí una señal pasa por el `finally`; antes no hay procesos que cerrar.
+const corte = Promise.withResolvers<never>();
+for (const [senal, codigo] of [
+	["SIGINT", 130],
+	["SIGTERM", 143],
+] as const) {
+	process.on(senal, () => {
+		codigoSalida = codigo;
+		corte.reject(new Error(`Interrumpido por ${senal}`));
+	});
+}
 
 try {
 	backendProc = Bun.spawn(["bun", "src/index.ts"], {
@@ -137,13 +157,11 @@ try {
 		stdio: ["ignore", "inherit", "inherit"],
 	});
 
+	// Sin pasar por pnpm: la señal solo le llegaría a él y Vite seguiría vivo.
 	frontendProc = Bun.spawn(
 		[
-			"pnpm",
-			"--filter",
-			"frontend",
-			"exec",
-			"vite",
+			"node",
+			"node_modules/vite/bin/vite.js",
 			"--port",
 			String(puertoFrontend),
 			"--strictPort",
@@ -151,7 +169,7 @@ try {
 			"localhost",
 		],
 		{
-			cwd: ROOT_DIR,
+			cwd: FRONTEND_DIR,
 			env: {
 				...process.env,
 				VITE_API_URL: urlBackend,
@@ -160,21 +178,24 @@ try {
 		},
 	);
 
-	await esperarUrl(`${urlBackend}/health`, "Backend E2E", backendProc);
-	await esperarUrl(`${urlFrontend}/login`, "Frontend E2E", frontendProc);
+	await Promise.race([
+		corte.promise,
+		esperarUrl(`${urlBackend}/health`, "Backend E2E", backendProc),
+	]);
+	await Promise.race([
+		corte.promise,
+		esperarUrl(`${urlFrontend}/login`, "Frontend E2E", frontendProc),
+	]);
 
-	const playwrightProc = Bun.spawn(
+	playwrightProc = Bun.spawn(
 		[
-			"pnpm",
-			"--filter",
-			"frontend",
-			"exec",
-			"playwright",
+			"node",
+			"node_modules/@playwright/test/cli.js",
 			"test",
 			...process.argv.slice(2),
 		],
 		{
-			cwd: ROOT_DIR,
+			cwd: FRONTEND_DIR,
 			env: {
 				...process.env,
 				E2E_BASE_URL: urlFrontend,
@@ -183,9 +204,12 @@ try {
 		},
 	);
 
-	codigoSalida = await playwrightProc.exited;
+	codigoSalida = await Promise.race([corte.promise, playwrightProc.exited]);
+} catch (error) {
+	console.error(error instanceof Error ? error.message : error);
 } finally {
 	await Promise.all([
+		detenerProceso(playwrightProc),
 		detenerProceso(frontendProc),
 		detenerProceso(backendProc),
 	]);
