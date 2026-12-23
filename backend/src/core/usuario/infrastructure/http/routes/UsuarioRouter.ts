@@ -72,7 +72,7 @@ export class UsuarioRouter {
 			path: "/",
 			tags,
 			security,
-			summary: "Listar usuarios (paginado, filtro parcial por email)",
+			summary: "Listar usuarios (paginado, búsqueda por nombre o email)",
 			request: { query: obtenerUsuariosSchema },
 			responses: {
 				200: jsonResponse(usuarioPaginaSchema, "Lista paginada de usuarios"),

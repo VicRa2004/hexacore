@@ -1,4 +1,5 @@
 import { Entity } from "@/core/shared/domain/Entity";
+import { ROL_ADMIN } from "@/core/shared/domain/roles";
 import { Email } from "./value-objects/Email";
 import { EntityId } from "@/core/shared/domain/EntityId";
 import { UsuarioActualizadoEvent } from "./event/UsuarioActualizadoEvent";
@@ -101,6 +102,9 @@ export class Usuario extends Entity {
 	}
 	getRoles() {
 		return [...this.roles];
+	}
+	esAdmin() {
+		return this.roles.includes(ROL_ADMIN);
 	}
 	getEmailVerificado() {
 		return this.emailVerificado;

@@ -61,13 +61,19 @@ export class PrismaUsuarioRepository implements UsuarioRepository {
 	 * Calcula el offset basado en la página y el límite solicitados.
 	 */
 	async buscar(filtros: UsuarioFiltros): Promise<Paginacion<Usuario>> {
-		const { pagina, limite, email } = filtros;
+		const { pagina, limite, busqueda, email } = filtros;
 		const skip = (pagina - 1) * limite;
 
 		const where = {
 			deletedAt: null,
 			...(email && {
 				email: { contains: email, mode: "insensitive" as const },
+			}),
+			...(busqueda && {
+				OR: [
+					{ nombre: { contains: busqueda, mode: "insensitive" as const } },
+					{ email: { contains: busqueda, mode: "insensitive" as const } },
+				],
 			}),
 		};
 

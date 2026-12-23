@@ -1,5 +1,10 @@
 import type { EventBus } from "@/core/shared/domain/events/EventBus";
-import { UsuarioNoEncontradoError } from "@/core/usuario";
+import {
+	CuentaAdminProtegidaError,
+	UsuarioNoEncontradoError,
+} from "@/core/usuario";
+import { UltimoAdminError } from "../../domain/error/UltimoAdminError";
+import type { Rol } from "../../domain/Rol";
 import { AsignacionUsuarioActualizadaEvent } from "../../domain/event/AsignacionUsuarioActualizadaEvent";
 import type {
 	AsignacionUsuario,
@@ -29,6 +34,8 @@ function permisosCambiaron(
  *
  * @throws {UsuarioNoEncontradoError} si el usuario no existe.
  * @throws {RolNoEncontradoError} | {PermisoNoEncontradoError} si algún ID no existe.
+ * @throws {CuentaAdminProtegidaError} si quien no es ADMIN toca a uno o concede el rol.
+ * @throws {UltimoAdminError} si quita el rol al último ADMIN activo.
  * @method ejecutar - método principal obligatorio por convención del proyecto
  */
 export class ActualizarAsignacionUsuarioUseCase {
@@ -40,11 +47,21 @@ export class ActualizarAsignacionUsuarioUseCase {
 	async ejecutar(
 		usuarioId: number,
 		asignacion: AsignacionUsuario,
+		solicitanteId?: number,
 	): Promise<AsignacionUsuario> {
 		const anterior = await this.rolRepository.obtenerAsignacion(usuarioId);
 		if (!anterior) {
 			throw new UsuarioNoEncontradoError();
 		}
+
+		const roles = await this.rolRepository.buscarTodos();
+		await this.protegerAdmin(
+			usuarioId,
+			anterior,
+			asignacion,
+			roles.find((rol) => rol.esAdmin()),
+			solicitanteId,
+		);
 
 		await this.rolRepository.actualizarAsignacion(usuarioId, asignacion);
 
@@ -68,10 +85,7 @@ export class ActualizarAsignacionUsuarioUseCase {
 				permisosDirectosCambiados
 			) {
 				const nombresPorId = new Map(
-					(await this.rolRepository.buscarTodos()).map((rol) => [
-						rol.getId(),
-						rol.getNombre(),
-					]),
+					roles.map((rol) => [rol.getId(), rol.getNombre()]),
 				);
 				await this.eventBus.publish(
 					new AsignacionUsuarioActualizadaEvent({
@@ -89,5 +103,33 @@ export class ActualizarAsignacionUsuarioUseCase {
 		}
 
 		return asignacion;
+	}
+
+	private async protegerAdmin(
+		usuarioId: number,
+		anterior: AsignacionUsuario,
+		nueva: AsignacionUsuario,
+		rolAdmin: Rol | undefined,
+		solicitanteId?: number,
+	): Promise<void> {
+		if (!rolAdmin) return;
+		const adminId = rolAdmin.getId();
+		const loTenia = anterior.rolIds.includes(adminId);
+		const loTendra = nueva.rolIds.includes(adminId);
+		if (!loTenia && !loTendra) return;
+
+		const solicitante =
+			solicitanteId === undefined
+				? null
+				: await this.rolRepository.obtenerAsignacion(solicitanteId);
+		if (!solicitante?.rolIds.includes(adminId))
+			throw new CuentaAdminProtegidaError();
+
+		if (
+			loTenia &&
+			!loTendra &&
+			!(await this.rolRepository.tieneOtroUsuarioActivo(adminId, usuarioId))
+		)
+			throw new UltimoAdminError();
 	}
 }

@@ -109,7 +109,9 @@ export class RolRouter {
 				400: errorResponse("Validación fallida"),
 				...protectedErrorResponses("roles:actualizar"),
 				404: errorResponse("Rol o permiso no encontrado"),
-				409: errorResponse("Ya existe un rol con ese nombre"),
+				409: errorResponse(
+					"Ya existe un rol con ese nombre o es el rol ADMIN (protegido)",
+				),
 			},
 		});
 		this.router.put(
@@ -129,7 +131,9 @@ export class RolRouter {
 				204: { description: "Rol eliminado correctamente" },
 				...protectedErrorResponses("roles:eliminar"),
 				404: errorResponse("Rol no encontrado"),
-				409: errorResponse("El rol tiene usuarios asignados"),
+				409: errorResponse(
+					"El rol tiene usuarios asignados o es el rol ADMIN (protegido)",
+				),
 			},
 		});
 		this.router.delete(

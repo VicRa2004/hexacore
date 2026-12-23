@@ -47,11 +47,42 @@ describe("Usuarios (e2e)", () => {
 		const lista = await api("/api/usuarios?email=bea@", { token });
 		expect((await lista.json()).totalElementos).toBe(1);
 
+		for (const texto of ["beatr", "BEA@E2E"]) {
+			const res = await api(`/api/usuarios?busqueda=${texto}`, { token });
+			expect((await res.json()).totalElementos).toBe(1);
+		}
+
 		const eliminado = await api(`/api/usuarios/${id}`, {
 			method: "DELETE",
 			token,
 		});
 		expect(eliminado.status).toBe(204);
 		expect((await api(`/api/usuarios/${id}`, { token })).status).toBe(404);
+	});
+
+	it("quien no es ADMIN no puede tocar la cuenta de uno; otro ADMIN sí", async () => {
+		const otroAdmin = await crearUsuario("admin2@e2e.dev", "ADMIN");
+		await crearUsuario("mod@e2e.dev", "MOD");
+		const mod = await login("mod@e2e.dev");
+		const ruta = `/api/usuarios/${otroAdmin.id}`;
+
+		for (const body of [
+			{ password: "Robada12345!" },
+			{ email: "x@e2e.dev" },
+			{ isActivo: false },
+		]) {
+			const res = await api(ruta, { method: "PUT", token: mod, body });
+			expect(res.status).toBe(403);
+		}
+		await login("admin2@e2e.dev"); // su contraseña sigue siendo la misma
+
+		const editado = await api(ruta, {
+			method: "PUT",
+			token: adminToken,
+			body: { nombre: "Otro admin" },
+		});
+		expect(editado.status).toBe(200);
+		const eliminado = await api(ruta, { method: "DELETE", token: adminToken });
+		expect(eliminado.status).toBe(204);
 	});
 });

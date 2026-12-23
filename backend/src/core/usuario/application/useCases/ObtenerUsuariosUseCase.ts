@@ -11,6 +11,7 @@ export class ObtenerUsuariosUseCase {
 		const filtros = {
 			pagina: dto.pagina,
 			limite: dto.limite,
+			busqueda: dto.busqueda,
 			email: dto.email,
 			orden: dto.orden,
 			direccion: dto.direccion,

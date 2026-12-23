@@ -40,6 +40,7 @@ describe("Auditoría y borrado lógico (e2e)", () => {
 			expect.objectContaining({
 				evento: "usuario.eliminado",
 				usuarioId: adminId,
+				usuarioNombre: "Usuario E2E",
 				datos: { id, email: "borrar@e2e.dev" },
 				requestId: expect.any(String),
 			}),

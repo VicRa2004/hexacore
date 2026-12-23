@@ -11,12 +11,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Listar usuarios (paginado, filtro parcial por email) */
+        /** Listar usuarios (paginado, búsqueda por nombre o email) */
         get: {
             parameters: {
                 query?: {
                     pagina?: string;
                     limite?: string;
+                    /** @description Fragmento del nombre o del email */
+                    busqueda?: string;
                     email?: string;
                     orden?: "id" | "nombre" | "email" | "isActivo";
                     direccion?: "asc" | "desc";
@@ -2628,7 +2630,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"];
                     };
                 };
-                /** @description Ya existe un rol con ese nombre */
+                /** @description Ya existe un rol con ese nombre o es el rol ADMIN (protegido) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -2686,7 +2688,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"];
                     };
                 };
-                /** @description El rol tiene usuarios asignados */
+                /** @description El rol tiene usuarios asignados o es el rol ADMIN (protegido) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -2813,6 +2815,15 @@ export interface paths {
                 };
                 /** @description Usuario, rol o permiso no encontrado */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Es el último administrador activo */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -3727,6 +3738,8 @@ export interface components {
             datos?: unknown;
             /** @example 1 */
             usuarioId: number | null;
+            /** @example Ana García */
+            usuarioNombre: string | null;
             requestId: string | null;
             /** Format: date-time */
             ocurridoEn: string;

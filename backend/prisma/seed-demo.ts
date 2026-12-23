@@ -83,7 +83,9 @@ async function main() {
 	console.log(`✅ Usuarios de demo (contraseña para todos: ${PASSWORD})`);
 	console.log("   - admin@dev.com    (ADMIN)   → todos los permisos");
 	console.log("   - mod@dev.com      (MOD)     → crear, leer, actualizar");
-	console.log("   - usuario@dev.com  (USUARIO) → solo leer");
+	console.log(
+		"   - usuario@dev.com  (USUARIO) → sin permisos de administración",
+	);
 	console.log(
 		`   - ${usuariosDeEjemplo.length} usuarios de ejemplo (ejemploN@demo.dev)`,
 	);

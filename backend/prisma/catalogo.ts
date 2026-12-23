@@ -21,9 +21,10 @@ interface RolCatalogo {
 
 export const ROLES: RolCatalogo[] = [
 	{
+		// Lo recibe cualquiera que se registre: sin permisos sobre datos de otros.
 		nombre: "USUARIO",
 		descripcion: "Usuario estándar del sistema",
-		permisos: ["usuarios:leer"],
+		permisos: [],
 	},
 	{
 		nombre: "ADMIN",

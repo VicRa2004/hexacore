@@ -98,6 +98,7 @@ const registroAuditoriaSchema = z
 			.unknown()
 			.openapi({ example: { id: 7, email: "ana@example.com" } }),
 		usuarioId: z.number().int().nullable().openapi({ example: 1 }),
+		usuarioNombre: z.string().nullable().openapi({ example: "Ana García" }),
 		requestId: z.string().nullable(),
 		ocurridoEn: z.iso.datetime(),
 	})

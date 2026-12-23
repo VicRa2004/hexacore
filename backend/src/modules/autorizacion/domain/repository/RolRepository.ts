@@ -37,6 +37,12 @@ export interface RolRepository {
 	/** @throws {RolNoEncontradoError} | {RolEnUsoError} si tiene usuarios asignados. */
 	eliminar(id: number): Promise<void>;
 
+	/** ¿Tiene el rol algún usuario activo además de `exceptoUsuarioId`? */
+	tieneOtroUsuarioActivo(
+		rolId: number,
+		exceptoUsuarioId: number,
+	): Promise<boolean>;
+
 	/** @returns `null` si el usuario no existe. */
 	obtenerAsignacion(usuarioId: number): Promise<AsignacionUsuario | null>;
 

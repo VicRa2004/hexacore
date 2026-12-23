@@ -11,6 +11,8 @@ export type CampoOrdenUsuario = (typeof CAMPOS_ORDEN_USUARIO)[number];
 export interface UsuarioFiltros {
 	pagina: number;
 	limite: number;
+	/** Fragmento del nombre o del email. */
+	busqueda?: string;
 	email?: string;
 	orden?: CampoOrdenUsuario;
 	direccion?: DireccionOrden;

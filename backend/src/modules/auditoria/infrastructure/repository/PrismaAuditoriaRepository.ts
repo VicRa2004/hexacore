@@ -10,6 +10,7 @@ import type {
 	AuditoriaRepository,
 	CampoOrdenAuditoria,
 	RegistroAuditoria,
+	RegistroAuditoriaDetalle,
 } from "../../domain/repository/AuditoriaRepository";
 
 /** Construye un `orderBy` determinista a partir de una lista blanca de campos. */
@@ -53,11 +54,11 @@ export class PrismaAuditoriaRepository implements AuditoriaRepository {
 
 	async buscar(
 		filtros: AuditoriaFiltros,
-	): Promise<Paginacion<RegistroAuditoria>> {
+	): Promise<Paginacion<RegistroAuditoriaDetalle>> {
 		const { pagina, limite } = filtros;
 		const where = construirWhereAuditoria(filtros);
 
-		const [datos, totalElementos] = await prisma.$transaction([
+		const [registros, totalElementos] = await prisma.$transaction([
 			prisma.auditoria.findMany({
 				where,
 				skip: (pagina - 1) * limite,
@@ -67,8 +68,19 @@ export class PrismaAuditoriaRepository implements AuditoriaRepository {
 			prisma.auditoria.count({ where }),
 		]);
 
+		// Sin FK a `usuario`: los nombres van aparte, e incluyen a los eliminados (borrado lógico).
+		const usuarioIds = registros.flatMap((r) => r.usuarioId ?? []);
+		const usuarios = await prisma.usuario.findMany({
+			where: { id: { in: [...new Set(usuarioIds)] } },
+			select: { id: true, nombre: true },
+		});
+		const nombres = new Map(usuarios.map((u) => [u.id, u.nombre]));
+
 		return {
-			datos,
+			datos: registros.map((r) => ({
+				...r,
+				usuarioNombre: nombres.get(r.usuarioId ?? 0) ?? null,
+			})),
 			pagina,
 			totalElementos,
 			totalPaginas: Math.ceil(totalElementos / limite),

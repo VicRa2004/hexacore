@@ -7,6 +7,7 @@ import type { UnitOfWork } from "@/core/shared/domain/UnitOfWork";
 import { UsuarioMapper } from "../mappers/UsuarioMapper";
 import { UsuarioInvalidoError } from "../../domain/error/UsuarioInvalidoError";
 import { UsuarioNoEncontradoError } from "../../domain/error/UsuarioNoEncontradoError";
+import { verificarGestionAdmin } from "../verificarGestionAdmin";
 
 export class ActualizarUsuarioUseCase {
 	constructor(
@@ -16,7 +17,10 @@ export class ActualizarUsuarioUseCase {
 		private readonly uow: UnitOfWork,
 	) {}
 
-	/** `solicitanteId`: quien hace la petición; no puede desactivarse a sí mismo. */
+	/**
+	 * `solicitanteId`: quien hace la petición; no puede desactivarse a sí mismo ni, sin ser
+	 * administrador, tocar la cuenta de uno.
+	 */
 	async ejecutar(
 		id: number,
 		dto: ActualizarUsuarioDto,
@@ -30,6 +34,8 @@ export class ActualizarUsuarioUseCase {
 		if (!usuario) {
 			throw new UsuarioNoEncontradoError();
 		}
+
+		await verificarGestionAdmin(this.usuarioRepository, usuario, solicitanteId);
 
 		usuario.actualizar({
 			nombre: dto.nombre,

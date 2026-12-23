@@ -42,6 +42,9 @@ export const usuarioIdSchema = z.object({
 export const obtenerUsuariosSchema = z.object({
 	pagina: z.string().regex(/^\d+$/).transform(Number).optional().default(1),
 	limite: z.string().regex(/^\d+$/).transform(Number).optional().default(10),
+	busqueda: z.string().trim().min(1).max(128).optional().openapi({
+		description: "Fragmento del nombre o del email",
+	}),
 	// Búsqueda parcial: basta un fragmento del email
 	email: z.string().trim().min(1).max(128).optional(),
 	orden: z.enum(CAMPOS_ORDEN_USUARIO).optional(),

@@ -28,7 +28,11 @@ export class AsignacionController extends BaseController {
 			const dto = validate(asignacionUsuarioSchema, await c.req.json());
 			return this.ok(
 				c,
-				await this.useCases.actualizar.ejecutar(usuarioId, dto),
+				await this.useCases.actualizar.ejecutar(
+					usuarioId,
+					dto,
+					c.get("usuario").id,
+				),
 			);
 		});
 }

@@ -21,6 +21,12 @@ export interface RegistroAuditoria {
 	ocurridoEn: Date;
 }
 
+/** Registro para mostrar en pantalla, con el nombre de quien lo provocó. */
+export interface RegistroAuditoriaDetalle extends RegistroAuditoria {
+	/** `null` si fue el sistema o la fila del usuario ya no existe. */
+	usuarioNombre: string | null;
+}
+
 export interface AuditoriaFiltrosBase {
 	/** Prefijo del nombre del evento (`usuario.` o `usuario.creado`). */
 	evento?: string;
@@ -38,7 +44,9 @@ export interface AuditoriaFiltros extends AuditoriaFiltrosBase {
 
 export interface AuditoriaRepository {
 	guardar(registro: Omit<RegistroAuditoria, "id">): Promise<void>;
-	buscar(filtros: AuditoriaFiltros): Promise<Paginacion<RegistroAuditoria>>;
+	buscar(
+		filtros: AuditoriaFiltros,
+	): Promise<Paginacion<RegistroAuditoriaDetalle>>;
 	iterarLotes(
 		filtros: AuditoriaFiltrosBase,
 		tamanoLote?: number,

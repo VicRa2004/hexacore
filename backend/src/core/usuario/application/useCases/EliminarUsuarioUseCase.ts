@@ -2,6 +2,7 @@ import type { EventBus } from "@/core/shared/domain/events/EventBus";
 import type { UnitOfWork } from "@/core/shared/domain/UnitOfWork";
 import { UsuarioInvalidoError } from "../../domain/error/UsuarioInvalidoError";
 import { UsuarioNoEncontradoError } from "../../domain/error/UsuarioNoEncontradoError";
+import { verificarGestionAdmin } from "../verificarGestionAdmin";
 import type { UsuarioRepository } from "../../domain/repository/UsuarioRepository";
 
 /** Borrado lógico: el usuario deja de existir para la app pero su fila queda en la BD. */
@@ -12,7 +13,10 @@ export class EliminarUsuarioUseCase {
 		private readonly uow: UnitOfWork,
 	) {}
 
-	/** `solicitanteId`: quien hace la petición; no puede eliminarse a sí mismo. */
+	/**
+	 * `solicitanteId`: quien hace la petición; no puede eliminarse a sí mismo ni, sin ser
+	 * administrador, eliminar a uno.
+	 */
 	async ejecutar(id: number, solicitanteId?: number) {
 		if (solicitanteId === id) {
 			throw new UsuarioInvalidoError("No puedes eliminar tu propia cuenta");
@@ -21,6 +25,8 @@ export class EliminarUsuarioUseCase {
 		if (!usuario) {
 			throw new UsuarioNoEncontradoError();
 		}
+
+		await verificarGestionAdmin(this.usuarioRepository, usuario, solicitanteId);
 
 		usuario.eliminar();
 		await this.uow.ejecutar(async () => {

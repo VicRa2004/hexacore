@@ -143,6 +143,20 @@ export class PrismaRolRepository implements RolRepository {
 		await prisma.rol.delete({ where: { id } });
 	}
 
+	async tieneOtroUsuarioActivo(
+		rolId: number,
+		exceptoUsuarioId: number,
+	): Promise<boolean> {
+		const otro = await prisma.usuarioRol.findFirst({
+			where: {
+				rolId,
+				usuarioId: { not: exceptoUsuarioId },
+				usuario: { isActivo: true, deletedAt: null },
+			},
+		});
+		return otro !== null;
+	}
+
 	async obtenerAsignacion(
 		usuarioId: number,
 	): Promise<AsignacionUsuario | null> {

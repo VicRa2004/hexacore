@@ -1,3 +1,4 @@
+import { ROL_ADMIN } from "@/core/shared/domain/roles";
 import type { Permiso } from "./Permiso";
 
 /**
@@ -27,6 +28,10 @@ export class Rol {
 
 	getNombre(): string {
 		return this.nombre;
+	}
+
+	esAdmin(): boolean {
+		return this.nombre === ROL_ADMIN;
 	}
 
 	getDescripcion(): string | null {

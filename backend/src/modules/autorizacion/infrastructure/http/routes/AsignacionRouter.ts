@@ -70,6 +70,7 @@ export class AsignacionRouter {
 				400: errorResponse("Validación fallida"),
 				...protectedErrorResponses("asignaciones:actualizar"),
 				404: errorResponse("Usuario, rol o permiso no encontrado"),
+				409: errorResponse("Es el último administrador activo"),
 			},
 		});
 		this.router.put(
